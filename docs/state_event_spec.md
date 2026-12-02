@@ -22,6 +22,7 @@
 | 第10章 | No.9〜11 を追加 | ― |
 | 第11章 | 第2版の式で試算をやり直した | ― |
 | 第12章 | 第2版の確認記録を追加 | ― |
+| 第13章 | 既存実装（v38 Lite）との関係を追加 | ― |
 
 ---
 
@@ -484,6 +485,44 @@ No.10 の補足
 | 6 | β 適用後の上限 | P_b' は最大 300%（第1版の記載は 200%） | 3.5 に追記 |
 | 7 | 不感帯 | S × T ≤ 4 のとき Δa = 0 | 第10章 No.11 |
 | 8 | リセットしたターン | 参照実装はリセット後に同じターンで計算する。10・10・10 では約19%で発生する | 第10章 No.10 |
+
+---
+
+## 13. 既存実装（v38 Lite）との関係
+
+- 確認対象：clarissa_v38_codex_lite_originals_r3_no_tea
+- 本仕様は設計段階のため、AGENTS.md・canon・scripts は変更していない
+- 本ファイルは参照用の設計メモとしてプロジェクト直下に置く。AGENTS.md からは参照しない（実行規則として読み込ませないため）
+
+### 13.1 前提の確認
+
+| 項目 | 確認結果 |
+|---|---|
+| S・K・T | MASTER 2.1 の内面6軸（感度 sensitivity・崩壊 collapse・蕩け melting）。0〜10 の整数で、本仕様の前提と一致する |
+| expression_state 4項目 | canon/core.md と AGENTS.md に項目名の定義がある。数値範囲・段階遷移は「正本の定義に従う」、未定義の計算式は「その場で創作しない」とされている |
+| 正本の定義 | canon/master_v5.0.md には放出圧の範囲や段階遷移の定義がない。本仕様はこの空白を埋める位置づけになる |
+
+### 13.2 既存実装との差（実装時に対応が必要）
+
+| 項目 | 既存実装（scripts/chat.py の保存値検証） | 本仕様 |
+|---|---|---|
+| moisture | 整数 0〜10 | S と同値（0〜10）。適合する |
+| release_pressure | 整数 0〜10 | a：0〜200。範囲の変更が必要 |
+| release_state | 文字列5種（none／rising／imminent／released／afterglow） | b：整数 0〜4 |
+| climax_state | 文字列6種（none／rising／imminent／climax／continuing／afterglow） | c：整数 0〜4 |
+| 追加の保存値 | 4項目以外のキーがあると保存値エラーになる | P_c・P_b・n_c・n_b・I_c・I_b を保存する |
+
+- 段階を既存の文字列のまま残すか、0〜4 に置き換えるか（対応表を作る案を含む）を決める必要がある
+
+### 13.3 影響するファイル（第9章への追加候補）
+
+| ファイル | 現在の使い方 |
+|---|---|
+| scripts/onoma_select.py | moisture ≥ 4 と release_state の文字列で擬音候補を選ぶ |
+| scripts/ikigoe_select.py | climax_state の文字列で発声候補を選ぶ |
+| scripts/status_runtime.py | 4項目の表示名と、段階の文字列を表示用ラベルに変換する |
+| scripts/chat.py（v12 STATUS・開始場面） | climax_state の文字列で v12 の初期値と変動を決める。開始場面の抽選も段階の文字列を使う |
+| scripts/codex_bootstrap.py | apply-state で expression_state の変更を受け付け、発声候補を再計算する |
 
 ---
 
